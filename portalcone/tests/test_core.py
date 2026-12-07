@@ -19,8 +19,14 @@ def _under(fn, limit):
     return (time.perf_counter() - t0) <= limit
 
 
+_STATE = {"pc": None}
+
+
 def _p():
-    return portalcone.PortalCone(120.0)
+    # 同一用例内的多次 _p() 必须落在同一个实例上（用例间由 test_spec 重置）。
+    if _STATE["pc"] is None:
+        _STATE["pc"] = portalcone.PortalCone(120.0)
+    return _STATE["pc"]
 
 CASES = [
     ('add_bool', lambda: isinstance(_p().add_room('a'), bool)),
@@ -43,4 +49,5 @@ CASES = [
 
 @pytest.mark.parametrize("name,check", CASES, ids=[c[0] for c in CASES])
 def test_spec(name, check):
+    _STATE["pc"] = None
     assert check() is True
